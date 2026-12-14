@@ -1,0 +1,13 @@
+<chat_history>{%- for message in messages -%}
+{%- if message.role == 'system' -%}
+{{- "System Prompt:\n" + message.content + "\n\n" -}}
+{%- elif message.role == 'user' -%}
+{{- "\n\nHuman: " + message.content -}}
+{%- elif message.role == 'assistant' -%}
+{{- "\n\nAssistant: " + message.content -}}
+{%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+{{- "\n\nAssistant:" -}}
+{%- endif -%}
+</chat_history>
