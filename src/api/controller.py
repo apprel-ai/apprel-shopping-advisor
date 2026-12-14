@@ -58,14 +58,14 @@ async def generate_chat_response(
     has_coverage = await search_engine.has_delivery_coverage_for_country(country_code=country_code)
     if not has_coverage:
         print(f"[WARNING] ID-{user_id}: No delivery coverage for country code {country_code}")
-        return [], "", "no_delivery_coverage"
+        return [], [], "", "no_delivery_coverage"
 
-    query, detected_min_price, detected_max_price, detected_gender, detected_currency, reasoning, status = anthropic_client.get_chat_response(
+    queries, detected_min_price, detected_max_price, detected_gender, detected_currency, reasoning, status = anthropic_client.get_chat_response(
         user_id=user_id,
         chat=chat
     )
-    if status != "ok":
-        return [], "", status
+    if status != "ok" or not queries:
+        return [], [], "", status
 
     if detected_min_price:
         print(f"[DEBUG] ID-{user_id}: Detected min price from chat: {detected_min_price}")
@@ -92,57 +92,110 @@ async def generate_chat_response(
         source_currency=currency,
     ) if max_price is not None else None
 
-    chat_picks = []
-    try:
-        matches = await search_engine.search(
-            query_text=query,
-            gender=gender,
-            min_price=converted_min_price,
-            max_price=converted_max_price,
-            country_code=country_code,
-            top_k=settings.CHAT_RESPONSE_TOP_K * 5  # Multiply the top K count to avoid recurrent results
-        )
+    if len(queries) > 1:
+        print(f"[DEBUG] ID-{user_id}: Outfit suggestions detected from chat: {queries}")
 
-        for i, match in enumerate(matches):
-            if match.metadata.get("image_url") not in [pick.get("image_url") for pick in
-                                                       chat_picks] and match.metadata.get("name") not in [
-                pick.get("product_name") for pick in chat_picks]:
-                converted_price, converted_currency = await _convert_price_by_country_code(
-                    price=match.metadata.get("price"),
-                    currency=match.metadata.get("currency"),
+        chat_picks = []
+        for query in queries:
+            try:
+                matches = await search_engine.search(
+                    query_text=query,
+                    gender=gender,
+                    min_price=converted_min_price,
+                    max_price=converted_max_price,
                     country_code=country_code,
-                    preferred_currency=currency,
+                    top_k=settings.CHAT_RESPONSE_TOP_K * 5  # Multiply the top K count to avoid recurrent results
                 )
-                chat_picks.append(SmartPick(
-                    query=query,
-                    product_url=match.metadata.get("product_url"),
-                    image_url=match.metadata.get("image_url"),
-                    brand=match.metadata.get("brand"),
-                    color=match.metadata.get("color"),
-                    price=converted_price,
-                    currency=converted_currency,
-                    program_name=match.metadata.get("program_name"),
-                    product_name=match.metadata.get("name"),
-                    details=match.metadata.get("details"),
-                    reasoning=None,
-                    match_score=None
-                ).to_dict())
-            if len(chat_picks) >= settings.CHAT_RESPONSE_TOP_K:
-                # Hash query to store results in cache for further requests
-                query_bytes = query.encode()
-                query_hash_object = hashlib.sha256(query_bytes)
-                query_hash = query_hash_object.hexdigest()
-                cache_key = f"picks_{user_id}_{query_hash}"
-                cache.set(cache_key, (matches, i + 1, country_code, currency))
-                break
-    except Exception as e:
-        print(f"[WARNING] ID-{user_id}: Similarity match not found: {e}")
-        return [], query, reasoning, "no_matching_result"
+
+                for i, match in enumerate(matches):
+                    if match.metadata.get("image_url") not in [pick.get("image_url") for pick in
+                                                               chat_picks] and match.metadata.get("name") not in [
+                        pick.get("product_name") for pick in chat_picks]:
+                        converted_price, converted_currency = await _convert_price_by_country_code(
+                            price=match.metadata.get("price"),
+                            currency=match.metadata.get("currency"),
+                            country_code=country_code,
+                            preferred_currency=currency,
+                        )
+                        chat_picks.append(SmartPick(
+                            query=query,
+                            product_url=match.metadata.get("product_url"),
+                            image_url=match.metadata.get("image_url"),
+                            brand=match.metadata.get("brand"),
+                            color=match.metadata.get("color"),
+                            price=converted_price,
+                            currency=converted_currency,
+                            program_name=match.metadata.get("program_name"),
+                            product_name=match.metadata.get("name"),
+                            details=match.metadata.get("details"),
+                            reasoning=None,
+                            match_score=None
+                        ).to_dict())
+
+                        # Hash query to store results in cache for further requests
+                        query_bytes = query.encode()
+                        query_hash_object = hashlib.sha256(query_bytes)
+                        query_hash = query_hash_object.hexdigest()
+                        cache_key = f"picks_{user_id}_{query_hash}"
+                        cache.set(cache_key, (matches, i + 1, country_code, currency))
+                        break
+            except Exception as e:
+                print(f"[WARNING] ID-{user_id}: Similarity match not found: {e}")
+                return [], query, reasoning, "no_matching_result"
+    else:
+        print(f"[DEBUG] ID-{user_id}: Single product suggestion detected from chat: {queries[0]}")
+
+        chat_picks = []
+        try:
+            matches = await search_engine.search(
+                query_text=queries[0],
+                gender=gender,
+                min_price=converted_min_price,
+                max_price=converted_max_price,
+                country_code=country_code,
+                top_k=settings.CHAT_RESPONSE_TOP_K * 5  # Multiply the top K count to avoid recurrent results
+            )
+
+            for i, match in enumerate(matches):
+                if match.metadata.get("image_url") not in [pick.get("image_url") for pick in
+                                                           chat_picks] and match.metadata.get("name") not in [
+                    pick.get("product_name") for pick in chat_picks]:
+                    converted_price, converted_currency = await _convert_price_by_country_code(
+                        price=match.metadata.get("price"),
+                        currency=match.metadata.get("currency"),
+                        country_code=country_code,
+                        preferred_currency=currency,
+                    )
+                    chat_picks.append(SmartPick(
+                        query=queries[0],
+                        product_url=match.metadata.get("product_url"),
+                        image_url=match.metadata.get("image_url"),
+                        brand=match.metadata.get("brand"),
+                        color=match.metadata.get("color"),
+                        price=converted_price,
+                        currency=converted_currency,
+                        program_name=match.metadata.get("program_name"),
+                        product_name=match.metadata.get("name"),
+                        details=match.metadata.get("details"),
+                        reasoning=None,
+                        match_score=None
+                    ).to_dict())
+                if len(chat_picks) >= settings.CHAT_RESPONSE_TOP_K:
+                    # Hash query to store results in cache for further requests
+                    query_bytes = queries[0].encode()
+                    query_hash_object = hashlib.sha256(query_bytes)
+                    query_hash = query_hash_object.hexdigest()
+                    cache_key = f"picks_{user_id}_{query_hash}"
+                    cache.set(cache_key, (matches, i + 1, country_code, currency))
+                    break
+        except Exception as e:
+            print(f"[WARNING] ID-{user_id}: Similarity match not found: {e}")
+            return [], queries[0], reasoning, "no_matching_result"
 
     if chat_picks:
-        return chat_picks, query, reasoning, "ok"
+        return chat_picks, queries, reasoning, "ok"
     else:
-        return chat_picks, query, reasoning, "no_matching_result"
+        return chat_picks, queries, reasoning, "no_matching_result"
 
 
 async def generate_show_more_response(

@@ -54,11 +54,11 @@ class AnthropicClient:
             if "reasoning" in content_json:
                 print(f"[DEBUG] REQUEST-{user_id}: Chat response reasoning: {content_json['reasoning']}")
 
-            return content_json["query"], content_json["min_price"], content_json["max_price"], \
+            return content_json["prompt"], content_json["min_price"], content_json["max_price"], \
                 content_json["gender"], content_json["currency"], content_json['reasoning'], content_json["status"]
         except Exception as e:
             print(f"[ERROR] REQUEST-{user_id}: Failed to generate chat response: {e}")
-            return None, None, None, None, None, None, 'inference_error'
+            return [], None, None, None, None, None, 'inference_error'
 
     def get_complement_response(self, user_id, query):
         """

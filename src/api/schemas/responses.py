@@ -7,7 +7,7 @@ from src.api.schemas.common import SmartPick
 class ChatResponse(BaseModel):
     """Response model for chat endpoint"""
     results: List[SmartPick] = Field(..., description="Results for each chat message")
-    query: str = Field(..., description="Query string for the chat message")
+    queries: List[str] = Field(..., description="Query strings for the chat message")
     reasoning: str = Field(..., description="Reasoning for the chat message")
     status: str = Field("ok", description="Status of the chat operation")
 

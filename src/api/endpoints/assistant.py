@@ -23,7 +23,7 @@ async def chat(
         user_id = user["user_id"]
         print(f"[DEBUG] REQUEST-{request_id}: New chat message received from user {user_id}")
 
-        results, query, reasoning, status = await generate_chat_response(
+        results, queries, reasoning, status = await generate_chat_response(
             user_id=user_id,
             chat=request.chat,
             country_code=request.country_code,
@@ -37,7 +37,7 @@ async def chat(
 
         return ChatResponse(
             results=results,
-            query=query,
+            queries=queries,
             reasoning=reasoning,
             status=status
         )
