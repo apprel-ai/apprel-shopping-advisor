@@ -390,7 +390,7 @@ async def generate_refine_response(
             outfit_items=outfit_items
         )
 
-        if status is not "ok" or not refined_query:
+        if status != "ok" or not refined_query:
             return [], status
 
         country_code = settings.DEFAULT_COUNTRY_CODE

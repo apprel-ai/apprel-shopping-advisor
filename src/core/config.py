@@ -47,10 +47,10 @@ class Settings(BaseSettings):
     SIMILARITY_SEARCH_TOP_K: int = int(os.getenv("SIMILARITY_SEARCH_TOP_K", "3"))
 
     # Chat settings
-    CHAT_RESPONSE_TOP_K: int = int(os.getenv("CHAT_RESPONSE_TOP_K", "2"))
-    DEFAULT_COUNTRY_CODE: str = str(os.getenv("DEFAULT_COUNTRY_CODE", "TR"))
-    DEFAULT_CURRENCY: str = str(os.getenv("DEFAULT_CURRENCY", "TRY"))
-    DEFAULT_GENDER: str = str(os.getenv("DEFAULT_GENDER", "Men"))
+    CHAT_RESPONSE_TOP_K: int = int(os.getenv("CHAT_RESPONSE_TOP_K", "3"))
+    DEFAULT_COUNTRY_CODE: str = str(os.getenv("DEFAULT_COUNTRY_CODE"))
+    DEFAULT_CURRENCY: str = str(os.getenv("DEFAULT_CURRENCY"))
+    DEFAULT_GENDER: str = str(os.getenv("DEFAULT_GENDER"))
 
     # Resource optimization settings
     MAX_CATCH_SIZE: int = int(os.getenv("MAX_CATCH_SIZE", "1000"))
