@@ -25,7 +25,6 @@ class CatalogDatabase:
     async def close(self) -> None:
         await self._engine.dispose()
 
-
     async def has_delivery_coverage_for_country(self, *, country_code: str) -> bool:
         normalized_country_code = country_code.strip().upper()
         if not normalized_country_code:
@@ -36,17 +35,14 @@ class CatalogDatabase:
                 await session.scalar(
                     text(
                         """
-                        SELECT EXISTS (
-                            SELECT 1
-                            FROM program_delivery_coverage
-                            WHERE UPPER(country_code) = :country_code
-                        )
+                        SELECT EXISTS (SELECT 1
+                                       FROM program_delivery_coverage
+                                       WHERE UPPER(country_code) = :country_code)
                         """
                     ),
                     {"country_code": normalized_country_code},
                 )
             )
-
 
     async def list_delivery_coverage_feed_ids(self, *, country_code: str) -> list[int]:
         normalized_country_code = country_code.strip().upper()
@@ -74,6 +70,23 @@ class CatalogDatabase:
                     continue
                 feed_ids.append(int(raw_feed_id))
             return feed_ids
+
+    async def get_product_by_id(self, *, product_id: str) -> dict | None:
+        async with self._session_factory() as session:
+            result = await session.execute(
+                text(
+                    """
+                    SELECT name, description, color, categories, custom_attributes
+                    FROM products
+                    WHERE td_product_id = :product_id
+                    """
+                ),
+                {"product_id": product_id},
+            )
+            row = result.mappings().first()
+            if row is None:
+                return None
+            return dict(row)
 
 
 def build_engine() -> AsyncEngine:

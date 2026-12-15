@@ -31,3 +31,9 @@ class CompleteRequest(BaseModel):
         None,
         description="Currency code for filtering and returned prices (e.g., 'USD'). If 'none' or invalid, country-based currency is used.",
     )
+
+
+class RefineRequest(BaseModel):
+    """Request model for refine the item in the outfit endpoint"""
+    refine_item_id: str = Field(..., description="ID of the item to refine in the outfit")
+    outfit_item_ids: List[str] = Field(..., description="List of item IDs in the outfit for refinement")

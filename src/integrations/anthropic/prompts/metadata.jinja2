@@ -1,0 +1,19 @@
+<refine_item_metadata>
+    <product_id>{{ refine_item.product_id }}</product_id>
+    <name>{{ refine_item.name }}</name>
+    <description>{{ refine_item.description }}</description>
+    <categories>{{ refine_item.category }}</categories>
+    <custom_attributes>{{ refine_item.custom_attributes }}</custom_attributes>
+</refine_item_metadata>
+
+<outfit_items_metadata>
+    {% for item in outfit_items %}
+    <outfit_item>
+        <product_id>{{ item.product_id }}</product_id>
+        <name>{{ item.name }}</name>
+        <description>{{ item.description }}</description>
+        <categories>{{ item.category }}</categories>
+        <custom_attributes>{{ item.custom_attributes }}</custom_attributes>
+    </outfit_item>
+    {% endfor %}
+</outfit_items_metadata>

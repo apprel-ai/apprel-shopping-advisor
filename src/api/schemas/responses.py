@@ -22,3 +22,9 @@ class CompleteResponse(BaseModel):
     """Response model for complete the look endpoint"""
     results: List[SmartPick] = Field(..., description="Results for the complete request")
     status: str = Field("ok", description="Status of the complete operation")
+
+
+class RefineResponse(BaseModel):
+    """Response model for refine the item in the outfit endpoint"""
+    results: List[SmartPick] = Field(..., description="Results for the refine request")
+    status: str = Field("ok", description="Status of the refine operation")

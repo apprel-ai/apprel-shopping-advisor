@@ -30,9 +30,9 @@ class SimilaritySearchService:
 
     async def initialize(self, is_reloading=False) -> None:
         if (
-            self._is_initialized
-            and self._snapshot_loaded_at is not None
-            and not is_reloading
+                self._is_initialized
+                and self._snapshot_loaded_at is not None
+                and not is_reloading
         ):
             return
 
@@ -69,10 +69,12 @@ class SimilaritySearchService:
                 blob_pointer,
             )
             self._store = FaissSimilarityStore.from_bytes(payload)
-            print("[INFO] Similarity search service initialized with latest vector store snapshot loaded from blob storage")
+            print(
+                "[INFO] Similarity search service initialized with latest vector store snapshot loaded from blob storage")
         elif latest_snapshot.payload:
             self._store = FaissSimilarityStore.from_bytes(latest_snapshot.payload)
-            print("[INFO] Similarity search service initialized with latest vector store snapshot loaded from PostgreSQL payload")
+            print(
+                "[INFO] Similarity search service initialized with latest vector store snapshot loaded from PostgreSQL payload")
         else:
             raise ValueError(
                 "Latest vector snapshot has no blob pointer and no PostgreSQL payload"
@@ -81,15 +83,15 @@ class SimilaritySearchService:
         self._is_initialized = True
 
     async def search(
-        self,
-        *,
-        query_text: str,
-        min_price: float | None = None,
-        max_price: float | None = None,
-        gender: str | None = None,
-        color: str | None = None,
-        country_code: str | None = None,
-        top_k: int = settings.SIMILARITY_SEARCH_TOP_K,
+            self,
+            *,
+            query_text: str,
+            min_price: float | None = None,
+            max_price: float | None = None,
+            gender: str | None = None,
+            color: str | None = None,
+            country_code: str | None = None,
+            top_k: int = settings.SIMILARITY_SEARCH_TOP_K,
     ) -> list[SimilarityHit]:
         await self.initialize()
 
@@ -125,8 +127,9 @@ class SimilaritySearchService:
         assert self._snapshot_loaded_at is not None
         if (
                 not self._is_rotten
-                and ((now - self._snapshot_loaded_at).total_seconds() >= self._settings.VECTOR_STORE_ROTTEN_TIME_SECONDS)
-            ):
+                and (
+                (now - self._snapshot_loaded_at).total_seconds() >= self._settings.VECTOR_STORE_ROTTEN_TIME_SECONDS)
+        ):
             print("[DEBUG] Vector store is rotten, reloading in background...")
             self._is_rotten = True
             asyncio.create_task(self._reload_background())
@@ -145,6 +148,11 @@ class SimilaritySearchService:
         await self.initialize()
         assert self._store is not None
         return self._store.get_metadata_by_index(vector_db_index=vector_db_index)
+
+    async def get_product_metadata_by_product_id(self, product_id: str) -> dict[str, Any] | None:
+        assert self._repository is not None
+        product_metadata = await self._repository.get_product_by_id(product_id=product_id)
+        return product_metadata
 
     async def close(self) -> None:
         await self._repository.close()

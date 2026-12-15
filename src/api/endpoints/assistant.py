@@ -3,9 +3,10 @@ import uuid
 import time
 
 from core.deps import validate_user
-from src.api.controller import generate_chat_response, generate_show_more_response, generate_complete_response
-from src.api.schemas.requests import ChatRequest, ShowSimilarRequest, CompleteRequest
-from src.api.schemas.responses import ChatResponse, ShowSimilarResponse, CompleteResponse
+from src.api.controller import generate_chat_response, generate_show_more_response, generate_complete_response, \
+    generate_refine_response
+from src.api.schemas.requests import ChatRequest, ShowSimilarRequest, CompleteRequest, RefineRequest
+from src.api.schemas.responses import ChatResponse, ShowSimilarResponse, CompleteResponse, RefineResponse
 
 router = APIRouter()
 
@@ -111,4 +112,36 @@ async def complete(
 
     except Exception as e:
         print(f"[ERROR] REQUEST-{request_id}: Error generating complete the look response: {e}")
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: {str(e)}")
+
+
+@router.post("/refine", response_model=RefineResponse)
+async def refine(
+        request: RefineRequest,
+        user: dict = Depends(validate_user)
+) -> RefineResponse:
+    """Request model for refining an item in the outfit with suggested products endpoint"""
+    try:
+        request_start_time = time.time()
+        request_id = str(uuid.uuid4())
+
+        user_id = user["user_id"]
+        print(f"[DEBUG] REQUEST-{request_id}: New refine request received from user {user_id}")
+
+        results, status = await generate_refine_response(
+            user_id=user_id,
+            refine_item_id=request.refine_item_id,
+            outfit_item_ids=request.outfit_item_ids
+        )
+
+        print(
+            f"[INFO] REQUEST-{request_id}: Refine response generated in {time.time() - request_start_time:.2f}s")
+
+        return RefineResponse(
+            results=results,
+            status=status
+        )
+
+    except Exception as e:
+        print(f"[ERROR] REQUEST-{request_id}: Error generating refine response: {e}")
         raise HTTPException(status_code=500, detail=f"Internal Server Error: {str(e)}")

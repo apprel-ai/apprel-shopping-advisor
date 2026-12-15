@@ -359,3 +359,90 @@ async def generate_complete_response(
         return complementary_picks, "ok"
     else:
         return [], "no_matching_result"
+
+
+async def generate_refine_response(
+        user_id: str,
+        refine_item_id: str,
+        outfit_item_ids: list[str]
+):
+    """Suggest refined products based on a specific item in the outfit"""
+    try:
+        refine_item = await search_engine.get_product_metadata_by_product_id(product_id=refine_item_id)
+        if not refine_item:
+            print(f"[WARNING] ID-{user_id}: Refine item not found: {refine_item_id}")
+            return [], "refine_item_not_found"
+
+        outfit_items = []
+        for item_id in outfit_item_ids:
+            item_metadata = await search_engine.get_product_metadata_by_product_id(product_id=item_id)
+            if item_metadata:
+                outfit_items.append(item_metadata)
+            else:
+                print(f"[WARNING] ID-{user_id}: Outfit item not found: {item_id}")
+        if not outfit_items:
+            print(f"[WARNING] ID-{user_id}: No valid outfit items found for refinement")
+            return [], "no_valid_outfit_items"
+
+        refined_query, status = anthropic_client.get_refine_response(
+            user_id=user_id,
+            refine_item=refine_item,
+            outfit_items=outfit_items
+        )
+
+        if status is not "ok" or not refined_query:
+            return [], status
+
+        country_code = settings.DEFAULT_COUNTRY_CODE
+        currency = settings.DEFAULT_CURRENCY
+
+        refined_picks = []
+        try:
+            matches = await search_engine.search(
+                query_text=refined_query,
+                top_k=settings.CHAT_RESPONSE_TOP_K * 5  # Multiply the top K count to avoid recurrent results
+            )
+            for i, match in enumerate(matches):
+                if match.metadata.get("image_url") not in [pick.get("image_url") for pick in
+                                                           refined_picks] and match.metadata.get(
+                    "name") not in [
+                    pick.get("product_name") for pick in refined_picks]:
+                    converted_price, converted_currency = await _convert_price_by_country_code(
+                        price=match.metadata.get("price"),
+                        currency=match.metadata.get("currency"),
+                        country_code=country_code,
+                        preferred_currency=currency,
+                    )
+                    refined_picks.append(SmartPick(
+                        query=refined_query,
+                        product_url=match.metadata.get("product_url"),
+                        image_url=match.metadata.get("image_url"),
+                        brand=match.metadata.get("brand"),
+                        color=match.metadata.get("color"),
+                        price=converted_price,
+                        currency=converted_currency,
+                        program_name=match.metadata.get("program_name"),
+                        product_name=match.metadata.get("name"),
+                        details=match.metadata.get("details"),
+                        reasoning=None,
+                        match_score=None
+                    ).to_dict())
+                if len(refined_picks) >= settings.CHAT_RESPONSE_TOP_K:
+                    # Hash query to store results in cache for further requests
+                    query_bytes = refined_query.encode()
+                    query_hash_object = hashlib.sha256(query_bytes)
+                    query_hash = query_hash_object.hexdigest()
+                    cache_key = f"picks_{user_id}_{query_hash}"
+                    cache.set(cache_key, (matches, i + 1, country_code, currency))
+                    break
+        except Exception as e:
+            print(f"[WARNING] ID-{user_id}: Refined pick match not found: {e}")
+            return [], "no_matching_result"
+
+        if refined_picks:
+            return refined_picks, "ok"
+        else:
+            return [], "no_matching_result"
+    except Exception as e:
+        print(f"[WARNING] ID-{user_id}: Error refining outfit: {e}")
+        return [], "error_refining_outfit"
