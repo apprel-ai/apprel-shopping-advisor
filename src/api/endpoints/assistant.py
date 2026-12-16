@@ -2,7 +2,7 @@ from fastapi import HTTPException, APIRouter, Depends
 import uuid
 import time
 
-from core.deps import validate_user
+from src.core.deps import validate_user
 from src.api.controller import generate_chat_response, generate_show_more_response, generate_complete_response, \
     generate_refine_response
 from src.api.schemas.requests import ChatRequest, ShowSimilarRequest, CompleteRequest, RefineRequest

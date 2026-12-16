@@ -3,7 +3,7 @@ import json
 import time
 import asyncio
 from src.core.config import settings
-from integrations.anthropic.schemas import TextMessage
+from src.integrations.anthropic.schemas import TextMessage
 from src.integrations.anthropic.prompts import get_prompt
 
 

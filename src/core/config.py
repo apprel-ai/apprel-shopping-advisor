@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -38,12 +39,13 @@ class Settings(BaseSettings):
     POSTGRES_POOL_SIZE: int = int(os.getenv("POSTGRES_POOL_SIZE", "10"))
     POSTGRES_MAX_OVERFLOW: int = int(os.getenv("POSTGRES_MAX_OVERFLOW", "20"))
     VECTOR_STORE_ROTTEN_TIME_SECONDS: int = int(os.getenv("VECTOR_STORE_ROTTEN_TIME_SECONDS", "604800"))  # 7 days
+    vector_store_blob_connection_string: SecretStr = SecretStr("")
 
     # Similarity Feature extractor
     FEATURE_EXTRACTOR_MODEL_NAME: str = str(os.getenv("FEATURE_EXTRACTOR_MODEL_NAME", "Marqo/marqo-fashionCLIP"))
     FEATURE_EXTRACTOR_SECONDARY_MODEL_NAME: str = str(
         os.getenv("FEATURE_EXTRACTOR_SECONDARY_MODEL_NAME", "Marqo/marqo-fashionSigLIP"))
-    FEATURE_EXTRACTOR_DEVICE: str = str(os.getenv("FEATURE_EXTRACTOR_MODEL_NAME", "auto"))
+    FEATURE_EXTRACTOR_DEVICE: str = "auto"
     SIMILARITY_SEARCH_TOP_K: int = int(os.getenv("SIMILARITY_SEARCH_TOP_K", "3"))
 
     # Chat settings

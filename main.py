@@ -40,5 +40,6 @@ if __name__ == "__main__":
         app,
         host="0.0.0.0",
         port=settings.API_PORT,
+        workers=1,  # Both embedding models and the FAISS snapshot live in this process.
         log_level="info"
     )

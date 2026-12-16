@@ -1,0 +1,11 @@
+# The ACR build script uploads this context. Only include application inputs.
+*
+!.env
+!Dockerfile
+!requirements.txt
+!main.py
+!src/
+!src/**
+**/.env.*
+**/__pycache__
+**/*.py[cod]

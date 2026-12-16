@@ -22,7 +22,7 @@ open_clip_torch==2.24.0
 sqlalchemy==2.0.48
 asyncpg==0.30.0
 faiss-cpu==1.8.0
-azure-storage-blob>=12.28.0
+azure-storage-blob==12.31.1
 
 # Additional utilities
 tqdm==4.67.1

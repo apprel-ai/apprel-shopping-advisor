@@ -1,6 +1,7 @@
 # Apprel-KİP Shopping Advisor API Documentation
 
-Last updated: 2026-12-15  
+Last updated 2026-12-16
+
 Source of truth used: FastAPI OpenAPI schema (`/openapi.json`) + router/controller code
 
 ## 1) General Notes
@@ -12,6 +13,29 @@ Source of truth used: FastAPI OpenAPI schema (`/openapi.json`) + router/controll
 - **Auth:**
   - `v1` routes use **Bearer token** (`Authorization: Bearer <firebase_id_token>`).
   - In `DEBUG=true`, token verification is bypassed and user is treated as `"debug"`.
+
+### Run with Docker
+
+From the project root, build the Linux/amd64 image and run it with a populated `.env` based on `env.example`. The read-only mount preserves the quoting in the Firebase service-account JSON.
+
+```bash
+docker build --platform linux/amd64 -t apprel-shopping-advisor:local .
+docker run --rm -p 127.0.0.1:8080:8080 \
+  --mount "type=bind,source=$PWD/.env,target=/app/.env,readonly" \
+  --mount type=volume,source=apprel-models,target=/var/cache/huggingface \
+  -e DEBUG=false apprel-shopping-advisor:local
+```
+
+On an NVIDIA host with a CUDA 12.4-compatible driver and container runtime, add `--gpus all` before the image name. With `FEATURE_EXTRACTOR_DEVICE=auto`, the same image uses CPU when a GPU is unavailable. Each container runs one Uvicorn worker and keeps one copy of the models and vector snapshot in memory.
+
+The first startup downloads about 1.3 GiB of Marqo model weights plus tokenizer files. Reuse the volume across container replacements. To load cached revisions offline after the first successful startup, set `HF_HUB_OFFLINE=1`. [Hugging Face cache settings](https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfhuboffline)
+
+### Azure deployment
+
+- Route HTTP ingress to `API_PORT` (default `8080`) and probe `GET /healthz`. A successful response means both models and the latest vector snapshot have loaded. The Docker health check allows 15 minutes for a cold start. On classic App Service, set `WEBSITES_PORT=8080` and `WEBSITES_CONTAINER_START_TIME_LIMIT=900` for the same startup allowance. [App Service settings](https://learn.microsoft.com/en-us/azure/app-service/reference-app-settings)
+- Mount persistent storage writable by UID `10001` at `/var/cache/huggingface`. Supply the values from `env.example` through runtime settings or secret references. Use `DEBUG=false` for Firebase token verification.
+- Allow DNS resolution and outbound TCP `5432` to the PostgreSQL hostname in `POSTGRES_DSN`. The image verifies the server certificate and hostname. For private access, the container needs a route and DNS resolution through the Azure virtual network. For public access, allow the deployment's egress IP at the database firewall. [Azure PostgreSQL networking](https://learn.microsoft.com/en-us/azure/postgresql/security/security-firewall-rules) · [TLS configuration](https://learn.microsoft.com/en-us/azure/postgresql/security/security-tls-how-to-connect)
+- Allow outbound HTTPS on TCP `443` to Hugging Face and its download hosts, Anthropic, Firebase and Google authentication services. Blob-backed snapshots also need the Azure Storage endpoint. Supply `VECTOR_STORE_BLOB_CONNECTION_STRING` if the snapshot pointer omits credentials. Currency conversion uses `www.ecb.europa.eu`.
 
 ---
 
@@ -82,14 +106,17 @@ Source of truth used: FastAPI OpenAPI schema (`/openapi.json`) + router/controll
       "product_name": "Relaxed White Shirt"
     },
     {
-      "query": "Name: white relaxed shirt | Categories: top | Color: white | Style: minimal",
+      "query": "Name: white relaxed trousers | Categories: bottom | Color: white | Style: minimal",
       "product_url": "https://merchant.example/item/9002",
       "image_url": "https://merchant.example/item/9002.jpg",
-      "product_name": "Relaxed White Shirt 2"
+      "product_name": "Relaxed White Trousers"
     }
   ],
+  "queries": [
+    "Name: white relaxed shirt | Categories: top | Color: white | Style: minimal",
+    "Name: white relaxed trousers | Categories: bottom | Color: white | Style: minimal"
+  ],
   "reasoning": "Enjoy the wedding! A tailored suit, crisp white dress shirt and leather dress shoes will give you a polished look.",
-  "query": "Name: white relaxed shirt | Categories: top | Color: white | Style: minimal",
   "status": "ok"
 }
 ```

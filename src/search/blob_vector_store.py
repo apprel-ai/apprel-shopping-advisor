@@ -42,54 +42,6 @@ class AzureBlobVectorStoreClient:
     def __init__(self) -> None:
         self._settings = settings
 
-    def upload_payload(
-        self,
-        *,
-        payload: bytes,
-        run_id: str | None = None,
-    ) -> BlobSnapshotPointer:
-        if not payload:
-            raise ValueError("Vector snapshot payload is empty")
-
-        connection_string = self._settings.vector_store_blob_connection_string.get_secret_value().strip()
-        if not connection_string:
-            raise ValueError("VECTOR_STORE_BLOB_CONNECTION_STRING is required for azure_blob backend")
-
-        client = BlobServiceClient.from_connection_string(connection_string)
-        container = self._settings.vector_store_blob_container_name.strip()
-        if not container:
-            raise ValueError("VECTOR_STORE_BLOB_CONTAINER_NAME cannot be empty")
-        prefix = self._settings.vector_store_blob_prefix.strip().strip("/")
-        created_at = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        run_segment = (run_id or "run").replace("/", "-")
-        random_suffix = uuid4().hex[:10]
-        blob_name = f"{created_at}_{run_segment}_{random_suffix}.faiss.pkl"
-        if prefix:
-            blob_name = f"{prefix}/{blob_name}"
-
-        container_client = client.get_container_client(container)
-        try:
-            container_client.create_container()
-        except ResourceExistsError:
-            pass
-        blob_client = container_client.get_blob_client(blob_name)
-        blob_client.upload_blob(payload, overwrite=True)
-        properties = blob_client.get_blob_properties()
-
-        credential: dict[str, Any] | None = None
-        if self._settings.vector_store_blob_store_credentials_in_snapshot:
-            credential = {"connection_string": connection_string}
-
-        return BlobSnapshotPointer(
-            container_name=container,
-            blob_name=blob_name,
-            blob_url=blob_client.url,
-            size_bytes=len(payload),
-            sha256=hashlib.sha256(payload).hexdigest(),
-            etag=str(properties.etag) if properties and properties.etag is not None else None,
-            credential=credential,
-        )
-
     def download_payload_from_pointer(
         self,
         pointer: BlobSnapshotPointer,
