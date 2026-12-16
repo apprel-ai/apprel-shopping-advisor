@@ -8,8 +8,7 @@ Source of truth used: FastAPI OpenAPI schema (`/openapi.json`) + router/controll
 
 - **Base URL:** environment-dependent
 - **Swagger UI path:** `/docs` (**only when `DEBUG=true`**).
-  - **HTTP:** TODO: add HTTP URL after deployment
-  - **HTTPS:** TODO: add HTTPS URL after deployment
+  - **HTTPS:** https://apprel-kip-app.mangobeach-aafd5925.westeurope.azurecontainerapps.io
 - **Auth:**
   - `v1` routes use **Bearer token** (`Authorization: Bearer <firebase_id_token>`).
   - In `DEBUG=true`, token verification is bypassed and user is treated as `"debug"`.
