@@ -8,7 +8,7 @@ from src.integrations.anthropic.prompts import get_prompt
 
 
 class AnthropicClient:
-    """Client for interacting with Anthropic's Claude models for image captioning."""
+    """Client for interacting with Anthropic's Claude models."""
 
     def __init__(self, model=settings.ANTHROPIC_MODEL):
         self.client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
@@ -16,7 +16,7 @@ class AnthropicClient:
 
     def get_chat_response(self, user_id, chat):
         """
-        Method for getting chat from Claude based on user profile and item count.
+        Method for getting chat from Claude based on context.
         """
         try:
             start_time = time.time()
@@ -62,7 +62,7 @@ class AnthropicClient:
 
     def get_complement_response(self, user_id, query):
         """
-        Method for getting complementary product suggestions from Claude based on user profile and item count.
+        Method for getting complementary product suggestions from Claude based on context.
         """
         try:
             start_time = time.time()
@@ -103,9 +103,52 @@ class AnthropicClient:
             print(f"[ERROR] REQUEST-{user_id}: Failed to generate chat response: {e}")
             return [], 'inference_error'
 
+    def get_complement_raw_response(self, user_id, target_item):
+        """
+        Method for getting complementary product suggestions from Claude based on context.
+        """
+        try:
+            start_time = time.time()
+            print(f"[DEBUG] ID-{user_id}: Generating complement raw response")
+
+            system_prompt = get_prompt("complementary_raw")
+            metadata_prompt = get_prompt("item_metadata", target_item=target_item)
+
+            metadata_message = TextMessage(
+                role="user",
+                content=metadata_prompt,
+                caching=True
+            ).to_dict()
+
+            set_time = time.time()
+            response = self.client.messages.create(
+                model=self.model,
+                max_tokens=settings.ANTHROPIC_MAX_TOKENS,
+                cache_control={"type": "ephemeral", "ttl": "1h"},
+                system=system_prompt,
+                messages=[metadata_message]
+            )
+            print(f"[DEBUG] ID-{user_id}: Anthropic response time: {time.time() - set_time:.2f}s")
+
+            # Extracting the text content from the response
+            response_length = len(response.content)
+            content = response.content[response_length - 1].text.replace("```json", "").replace("```", "").strip()
+            if len(content) >= settings.ANTHROPIC_MAX_TOKENS:
+                print(
+                    f"[WARNING] ID-{user_id}: Response content length ({len(content)}) exceeds max tokens ({settings.ANTHROPIC_MAX_TOKENS}).")
+            content_json = json.loads(content)
+
+            print(
+                f"[DEBUG] ID-{user_id}: Anthropic complement raw response time: {time.time() - start_time:.2f}s")
+
+            return content_json["queries"], "ok"
+        except Exception as e:
+            print(f"[ERROR] ID-{user_id}: Failed to generate complement raw response: {e}")
+            return [], 'inference_error'
+
     def get_refine_response(self, user_id, refine_item, outfit_items):
         """
-        Method for getting refined product suggestions from Claude based on user profile and item count.
+        Method for getting refined product suggestions from Claude based on context.
         """
         try:
             start_time = time.time()

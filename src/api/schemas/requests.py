@@ -33,6 +33,11 @@ class CompleteRequest(BaseModel):
     )
 
 
+class CompleteRawRequest(BaseModel):
+    """Request model for complete the look endpoint with raw data"""
+    item_id: str = Field(..., description="ID of the item to complete the look")
+
+
 class RefineRequest(BaseModel):
     """Request model for refine the item in the outfit endpoint"""
     refine_item_id: str = Field(..., description="ID of the item to refine in the outfit")

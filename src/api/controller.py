@@ -361,6 +361,73 @@ async def generate_complete_response(
         return [], "no_matching_result"
 
 
+async def generate_complete_raw_response(
+        user_id: str,
+        item_id: str
+):
+    """Suggest complementary products based on given raw product id"""
+    try:
+        target_item = await search_engine.get_product_metadata_by_product_id(product_id=item_id)
+        if not target_item:
+            print(f"[WARNING] ID-{user_id}: Target item not found: {item_id}")
+            return [], "target_item_not_found"
+
+        queries, status = anthropic_client.get_complement_raw_response(user_id, target_item)
+
+        if status != "ok" or not queries:
+            return [], status
+
+        complementary_picks = []
+        for query in queries:
+            try:
+                matches = await search_engine.search(
+                    query_text=query,
+                    top_k=settings.CHAT_RESPONSE_TOP_K * 5  # Multiply the top K count to avoid recurrent results
+                )
+                match = matches[0] if matches else None
+                if match.metadata.get("image_url") not in [pick.get("image_url") for pick in complementary_picks] and match.metadata.get(
+                    "name") not in [
+                    pick.get("product_name") for pick in complementary_picks]:
+                    converted_price, converted_currency = await _convert_price_by_country_code(
+                        price=match.metadata.get("price"),
+                        currency=match.metadata.get("currency"),
+                        country_code=settings.DEFAULT_COUNTRY_CODE,
+                        preferred_currency=settings.DEFAULT_CURRENCY,
+                    )
+                    complementary_picks.append(SmartPick(
+                        query=query,
+                        product_url=match.metadata.get("product_url"),
+                        image_url=match.metadata.get("image_url"),
+                        brand=match.metadata.get("brand"),
+                        color=match.metadata.get("color"),
+                        price=converted_price,
+                        currency=converted_currency,
+                        program_name=match.metadata.get("program_name"),
+                        product_name=match.metadata.get("name"),
+                        details=match.metadata.get("details"),
+                        reasoning=None,
+                        match_score=None
+                    ).to_dict())
+
+                    # Hash query to store results in cache for further requests
+                    query_bytes = query.encode()
+                    query_hash_object = hashlib.sha256(query_bytes)
+                    query_hash = query_hash_object.hexdigest()
+                    cache_key = f"picks_{user_id}_{query_hash}"
+                    cache.set(cache_key, (matches, 1, settings.DEFAULT_COUNTRY_CODE, settings.DEFAULT_CURRENCY))
+            except Exception as e:
+                print(f"[WARNING] ID-{user_id}: Similarity match not found: {e}")
+                return [], "no_matching_result"
+
+        if complementary_picks:
+            return complementary_picks, "ok"
+        else:
+            return [], "no_matching_result"
+    except Exception as e:
+        print(f"[ERROR] ID-{user_id}: Error generating complete raw response: {e}")
+        return [], "error_generating_complete_raw_response"
+
+
 async def generate_refine_response(
         user_id: str,
         refine_item_id: str,
@@ -444,5 +511,5 @@ async def generate_refine_response(
         else:
             return [], "no_matching_result"
     except Exception as e:
-        print(f"[WARNING] ID-{user_id}: Error refining outfit: {e}")
+        print(f"[ERROR] ID-{user_id}: Error refining outfit: {e}")
         return [], "error_refining_outfit"

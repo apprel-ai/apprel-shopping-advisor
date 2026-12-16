@@ -234,6 +234,66 @@ The first startup downloads about 1.3 GiB of Marqo model weights plus tokenizer 
 
 ---
 
+## `POST /v1/assistant/complete_raw`
+**Purpose:** Generates complementary fashion item suggestions according to the given input id.
+
+**Auth:** Bearer required.
+
+**Inputs**
+
+| Input          | Location | Required | Type | Example                                                                                                                                                                                                     |
+|----------------|---|---:|---|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `item_id` | body | Yes | str | `"10100109-500"` |
+
+**200 Output**
+- `results` (array[SmartPick])
+- `status` (string): `"ok"`, `"no_delivery_coverage"`, `"no_matching_result"`, or `"inference_error"`
+
+**Definitions of `status` values**
+- `"ok"`: query generated successfully and results returned
+- `"no_delivery_coverage"`: query generated successfully but no results returned due to delivery coverage
+- `"no_matching_result"`: query generated successfully but no results returned due to no matching products
+- `"inference_error"`: query generation failed due to an inference error
+
+**200 Example**
+```json
+{
+    "results": [
+        {
+            "query": "Name: Low-top sneakers | Description: Clean white low-top sneakers for casual wear | Gender: Women | Categories: Footwear | Material: Leather | Color: White | Style: Casual | Season: Unknown | Pattern: Solid | Fit: Regular",
+            "reasoning": null,
+            "match_score": null,
+            "product_url": "https://pdt.tradedoubler.com/click?a(3439291)p(326654)product(44191-1135064010740-V2026)ttid(19)url(https%3A%2F%2Fwww.pullandbear.com%2Fit%2Fsneakers-voluminose-l11350640%3Fpelement%3D721446610%26cS%3D107)",
+            "image_url": "https://static.pullandbear.net/assets/public/3375/b5ad/5e5849449c84/c75afc385ed0/11350640107-A7M/11350640107-A7M.jpg?ts=1763654387215",
+            "brand": "Pull&Bear",
+            "color": "Black",
+            "price": 19.99,
+            "currency": "EUR",
+            "program_name": "PULL and BEAR IT",
+            "product_name": "Sneakers Voluminose",
+            "details": "Sneakers disponibili in colore bianco. Suola voluminosa. Chiusura con lacci. Soletta interna OrthoLite®Altezza della suola: 5 cm."
+        },
+        {
+            "query": "Name: Crossbody bag | Description: Compact neutral crossbody bag | Gender: Women | Categories: Bags | Material: Unknown | Color: Tan | Style: Casual | Season: Unknown | Pattern: Solid | Fit: Unknown",
+            "reasoning": null,
+            "match_score": null,
+            "product_url": "https://pdt.tradedoubler.com/click?a(3439295)p(317297)product(40736-1404374004003-I2026)ttid(19)url(https%3A%2F%2Fwww.pullandbear.com%2Fgb%2Fcasual-crossbody-bag-l14043740%3Fpelement%3D751337273%26cS%3D040)",
+            "image_url": "https://static.pullandbear.net/assets/public/22f2/d8c7/25fa4712b40f/ce64d904259f/14043740040-A7M/14043740040-A7M.jpg?ts=1769439426847",
+            "brand": "Pull&Bear",
+            "color": "Black",
+            "price": 15.99,
+            "currency": "GBP",
+            "program_name": "PULL and BEAR UK",
+            "product_name": "Casual Crossbody Bag",
+            "details": "Casual style crossbody bag. Long adjustable strap. Zip closure. Height x Length x Width: 12.8 x 19.8 x 8.9 cm."
+        }
+    ],
+    "status": "ok"
+}
+```
+
+---
+
 ## `POST /v1/assistant/refine`
 **Purpose:** Generate refined product suggestions based on an outfit and a selected item.
 

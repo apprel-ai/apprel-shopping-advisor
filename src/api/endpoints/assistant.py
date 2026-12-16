@@ -4,9 +4,10 @@ import time
 
 from src.core.deps import validate_user
 from src.api.controller import generate_chat_response, generate_show_more_response, generate_complete_response, \
-    generate_refine_response
-from src.api.schemas.requests import ChatRequest, ShowSimilarRequest, CompleteRequest, RefineRequest
-from src.api.schemas.responses import ChatResponse, ShowSimilarResponse, CompleteResponse, RefineResponse
+    generate_complete_raw_response, generate_refine_response
+from src.api.schemas.requests import ChatRequest, ShowSimilarRequest, CompleteRequest, CompleteRawRequest, RefineRequest
+from src.api.schemas.responses import ChatResponse, ShowSimilarResponse, CompleteResponse, CompleteRawResponse, \
+    RefineResponse
 
 router = APIRouter()
 
@@ -112,6 +113,37 @@ async def complete(
 
     except Exception as e:
         print(f"[ERROR] REQUEST-{request_id}: Error generating complete the look response: {e}")
+        raise HTTPException(status_code=500, detail=f"Internal Server Error: {str(e)}")
+
+
+@router.post("/complete_raw", response_model=CompleteRawResponse)
+async def complete_raw(
+        request: CompleteRawRequest,
+        user: dict = Depends(validate_user)
+) -> CompleteRawResponse:
+    """Request model for completing an outfit with suggested products endpoint with raw data"""
+    try:
+        request_start_time = time.time()
+        request_id = str(uuid.uuid4())
+
+        user_id = user["user_id"]
+        print(f"[DEBUG] REQUEST-{request_id}: New complete the look (raw) request received from user {user_id}")
+
+        results, status = await generate_complete_raw_response(
+            user_id=user_id,
+            item_id=request.item_id
+        )
+
+        print(
+            f"[INFO] REQUEST-{request_id}: Complete the look (raw) response generated in {time.time() - request_start_time:.2f}s")
+
+        return CompleteRawResponse(
+            results=results,
+            status=status
+        )
+
+    except Exception as e:
+        print(f"[ERROR] REQUEST-{request_id}: Error generating complete the look (raw) response: {e}")
         raise HTTPException(status_code=500, detail=f"Internal Server Error: {str(e)}")
 
 
