@@ -343,7 +343,7 @@ async def generate_complete_response(
                         reasoning=None,
                         match_score=None
                     ).to_dict())
-                if len(complementary_picks) >= settings.CHAT_RESPONSE_TOP_K:
+                if len(complementary_picks) >= 1:
                     # Hash query to store results in cache for further requests
                     query_bytes = query.encode()
                     query_hash_object = hashlib.sha256(query_bytes)

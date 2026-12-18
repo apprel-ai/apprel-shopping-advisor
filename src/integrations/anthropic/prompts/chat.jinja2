@@ -2,12 +2,28 @@
 {%- if message.role == 'system' -%}
 {{- "System Prompt:\n" + message.content + "\n\n" -}}
 {%- elif message.role == 'user' -%}
-{{- "\n\nHuman: " + message.content -}}
+{{- "\n\nHuman: " -}}
+{%- if message.action is defined and message.action -%}
+{{- "[Button: " ~ message.action -}}
+{%- if message.action_item is defined and message.action_item -%}
+{{- " on " ~ message.action_item.name -}}
+{%- endif -%}
+{{- "] " -}}
+{%- endif -%}
+{{- message.content or "" -}}
 {%- elif message.role == 'assistant' -%}
-{{- "\n\nAssistant: " + message.content -}}
+{{- "\n\nAssistant: " ~ (message.content or "") -}}
+{%- if message.products is defined and message.products -%}
+{{- "\nProducts shown:" -}}
+{%- for product in message.products -%}
+{{- "\n[" ~ loop.index ~ "] " ~ product.name -}}
+{%- if product.color is defined and product.color -%}{{- " | color: " ~ product.color -}}{%- endif -%}
+{%- if product.price is defined and product.price -%}{{- " | price: " ~ product.price -}}{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
 {%- endif -%}
 {%- endfor -%}
-{%- if add_generation_prompt -%}
+{%- if add_generation_prompt is defined and add_generation_prompt -%}
 {{- "\n\nAssistant:" -}}
 {%- endif -%}
 </chat_history>

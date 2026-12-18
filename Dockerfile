@@ -34,7 +34,7 @@ VOLUME ["/var/cache/huggingface"]
 EXPOSE 8080/tcp
 
 # Startup downloads uncached models and loads the latest PostgreSQL snapshot.
-HEALTHCHECK --start-period=15m --interval=30s --timeout=5s --retries=3 \
+HEALTHCHECK --start-period=1m --interval=30s --timeout=5s --retries=3 \
     CMD ["python", "-c", "from http.client import HTTPConnection; from src.core.config import settings; c = HTTPConnection('127.0.0.1', settings.API_PORT, timeout=3); c.request('GET', '/healthz'); raise SystemExit(c.getresponse().status != 200)"]
 
 CMD ["python", "main.py"]
